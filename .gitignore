@@ -1,0 +1,43 @@
+# Environment & Secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+secrets.*
+
+# Dependencies & Runtime
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs & Temporary Files
+*.log
+npm-debug.log*
+*.tmp
+*.bak
+~$*.docx
+~$*.pptx
+
+# Exported Local Ledger Backups
+BlockRoute_Ledger_*.csv
+BlockRoute_Backup_*.json
+
+# IDE & OS Files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Unrelated / Scratch Files in Workspace
+File Integrity Monitor/
+generate_ppt.py
+generate_interactive_ppt.py
+test_bg.pptx
+test_interactive.pptx
+scratch/

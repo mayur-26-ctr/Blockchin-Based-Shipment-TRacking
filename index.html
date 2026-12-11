@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlockRoute - Minimal Blockchain Shipment Ledger</title>
+    <!-- Modern Typography: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Icon Suite -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    
+    <!-- Top Navigation Bar (Hidden links on gateway load) -->
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="brand">
+                <i class="fa-solid fa-cube logo-icon"></i>
+                <span class="brand-name">BlockRoute</span>
+            </div>
+            
+            <!-- Customer Navigation links, hidden by default -->
+            <nav class="nav-links hide" id="guest-nav-links">
+                <button class="nav-btn" data-tab="user">Track Cargo</button>
+                <button class="nav-btn" data-tab="about">About Us</button>
+            </nav>
+
+            <!-- Admin Navigation links, hidden by default -->
+            <nav class="nav-links hide" id="admin-nav-links">
+                <button class="nav-btn" data-tab="admin">Logistics Console</button>
+                <button class="nav-btn" data-tab="auditor">Ledger Auditor</button>
+                <button class="nav-btn" data-tab="about">About Us</button>
+            </nav>
+            
+            <div class="nav-status">
+                <button class="btn btn-secondary btn-sm hide" id="btn-exit-portal" style="margin-right: 0.75rem;">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Exit Portal
+                </button>
+                <div class="ledger-badge status-secure hide" id="nav-ledger-status">
+                    <span class="pulse-indicator"></span>
+                    <i class="fa-solid fa-lock icon-left"></i>
+                    <span>Ledger Secure</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="content-container">
+        
+        <!-- SECTION 0: GATEWAY SELECTOR (Default Active) -->
+        <section id="tab-gateway" class="tab-view active">
+            <div class="gateway-container">
+                <div class="gateway-header">
+                    <i class="fa-solid fa-cubes-stacked gateway-logo animate-pulse"></i>
+                    <h1>BlockRoute Logistics Ledger</h1>
+                    <p>Select your entry environment to access the ledger records</p>
+                </div>
+                
+                <div class="gateway-grid">
+                    <!-- Card 1: Consumer package tracking -->
+                    <div class="gateway-card" id="gate-btn-customer">
+                        <div class="gate-icon"><i class="fa-solid fa-box-open"></i></div>
+                        <h3>Trace Parcel</h3>
+                        <p>Access the public tracker. Audit your parcel's custody timeline and temperature checkpoints.</p>
+                        <span class="gate-action">Enter Portal <i class="fa-solid fa-arrow-right"></i></span>
+                    </div>
+                    
+                    <!-- Card 2: Staff Logistics console -->
+                    <div class="gateway-card" id="gate-btn-staff">
+                        <div class="gate-icon"><i class="fa-solid fa-people-carry-box"></i></div>
+                        <h3>Logistics Portal</h3>
+                        <p>Authorized staff workspace. Mine consignment blocks, record handovers, and run system health audits.</p>
+                        <span class="gate-action">Staff Log In <i class="fa-solid fa-arrow-right"></i></span>
+                    </div>
+                </div>
+
+                <!-- Passcode Card overlay (Toggled by Staff Log In) -->
+                <div class="card passcode-card hide" id="gate-passcode-card">
+                    <div class="card-title-header">
+                        <h2>Staff Verification</h2>
+                        <button class="modal-close" id="btn-cancel-auth">&times;</button>
+                    </div>
+                    <div class="card-body">
+                        <form id="form-staff-auth" class="portal-form">
+                            <div class="form-field">
+                                <label for="gate-username">User ID</label>
+                                <input type="text" id="gate-username" placeholder="Enter User ID (e.g. admin)" required autocomplete="username">
+                            </div>
+                            <div class="form-field">
+                                <label for="gate-password">Password</label>
+                                <input type="password" id="gate-password" placeholder="Enter Password (e.g. admin123)" required autocomplete="current-password">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-full">Access Consoles</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 1: CUSTOMER/USER TRACKING PORTAL -->
+        <section id="tab-user" class="tab-view">
+            <div class="user-portal-hero">
+                <h1>Track Your Consignment</h1>
+                <p>Verify your parcel's physical custody timeline and environmental temperature data cryptographically recorded on the blockchain.</p>
+            </div>
+
+            <!-- Big Search Box -->
+            <div class="user-search-wrapper">
+                <div class="search-input-container">
+                    <i class="fa-solid fa-magnifying-glass search-field-icon"></i>
+                    <input type="text" id="user-search-input" placeholder="Enter alphanumeric Tracking ID (e.g. BR-1001)...">
+                    <button class="btn btn-primary" id="btn-user-search">Track Parcel</button>
+                </div>
+            </div>
+
+            <!-- Detailed In-Page Trace Output -->
+            <div id="user-search-output" class="user-search-output-container hide">
+                <div class="search-output-card" id="user-timeline-card-base">
+                    <div class="output-card-header">
+                        <div>
+                            <span class="meta-label">Consignment ID</span>
+                            <h2 id="user-track-id">BR-XXXX</h2>
+                        </div>
+                        <div class="cargo-status-container">
+                            <span class="status-pill-table status-created" id="user-track-badge">In Transit</span>
+                        </div>
+                    </div>
+                    
+                    <div class="output-card-body">
+                        <!-- Quick Route Summary -->
+                        <div class="user-meta-summary">
+                            <div>
+                                <span class="lbl-light">Sender Name</span>
+                                <p id="user-track-sender">-</p>
+                            </div>
+                            <div>
+                                <span class="lbl-light">Receiver Name</span>
+                                <p id="user-track-receiver">-</p>
+                            </div>
+                            <div>
+                                <span class="lbl-light">Origin Station</span>
+                                <p id="user-track-origin">-</p>
+                            </div>
+                            <div>
+                                <span class="lbl-light">Destination Hub</span>
+                                <p id="user-track-destination">-</p>
+                            </div>
+                        </div>
+
+                        <!-- Embedded Vertical Timeline -->
+                        <div class="customer-timeline-header">
+                            <h3>Custody Verification Path</h3>
+                        </div>
+                        <div class="history-timeline" id="user-track-timeline">
+                            <!-- Injected Chronological Steps -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- SECTION 2: LOGISTICS ADMIN PORTAL -->
+        <section id="tab-admin" class="tab-view">
+            <!-- Data Management Toolbar -->
+            <div class="storage-toolbar">
+                <div class="storage-toolbar-left">
+                    <i class="fa-solid fa-database"></i>
+                    <span>Ledger Storage</span>
+                </div>
+                <div class="storage-toolbar-right">
+                    <button class="btn btn-secondary btn-sm" id="btn-export-excel">
+                        <i class="fa-solid fa-file-excel"></i> Export Excel
+                    </button>
+                    <button class="btn btn-secondary btn-sm" id="btn-export-data">
+                        <i class="fa-solid fa-file-code"></i> Backup JSON
+                    </button>
+                    <button class="btn btn-secondary btn-sm" id="btn-import-data">
+                        <i class="fa-solid fa-file-arrow-up"></i> Import JSON
+                    </button>
+                    <button class="btn btn-sm btn-danger-outline" id="btn-clear-storage">
+                        <i class="fa-solid fa-trash-can"></i> Clear Storage
+                    </button>
+                    <!-- Hidden file picker triggered by Import button -->
+                    <input type="file" id="import-file-input" accept=".json" class="hide">
+                </div>
+            </div>
+
+            <!-- Metric Cards row -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <span class="stat-label">Mined Blocks</span>
+                    <h2 class="stat-value" id="val-total-blocks">0</h2>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Active Shipments</span>
+                    <h2 class="stat-value" id="val-active-shipments">0</h2>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Custody Handovers</span>
+                    <h2 class="stat-value" id="val-total-updates">0</h2>
+                </div>
+                <div class="stat-card" id="card-integrity-status">
+                    <span class="stat-label">Chain Integrity</span>
+                    <h2 class="stat-value color-green" id="val-ledger-status">Healthy</h2>
+                </div>
+            </div>
+
+            <!-- Main Interactive Area Grid -->
+            <div class="portal-grid">
+                
+                <!-- Left Card: Interactive Shipping Actions (Unified Form) -->
+                <div class="card card-actions">
+                    <div class="segmented-control">
+                        <button class="segment-btn active" id="seg-btn-register" data-target="form-register-panel">
+                            <i class="fa-solid fa-plus-circle"></i> Register Consignment
+                        </button>
+                        <button class="segment-btn" id="seg-btn-checkpoint" data-target="form-checkpoint-panel">
+                            <i class="fa-solid fa-location-dot"></i> Log Check-In
+                        </button>
+                    </div>
+
+                    <div class="card-body">
+                        <!-- Panel A: Register Shipment -->
+                        <div class="form-panel active" id="form-register-panel">
+                            <form id="form-create-shipment" class="portal-form">
+                                <div class="form-row">
+                                    <div class="form-field flex-grow">
+                                        <label for="reg-tracking-id">Tracking Reference</label>
+                                        <div class="input-action-group">
+                                            <input type="text" id="reg-tracking-id" placeholder="e.g. BR-7402" required>
+                                            <button type="button" class="btn btn-secondary btn-sm" id="btn-gen-id">Auto-Gen</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-row split-2">
+                                    <div class="form-field">
+                                        <label for="reg-sender">Sender Name</label>
+                                        <input type="text" id="reg-sender" placeholder="e.g. TechCorp USA" required>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="reg-receiver">Receiver Name</label>
+                                        <input type="text" id="reg-receiver" placeholder="e.g. EuroLogistics DE" required>
+                                    </div>
+                                </div>
+                                <div class="form-row split-2">
+                                    <div class="form-field">
+                                        <label for="reg-origin">Origin Facility</label>
+                                        <input type="text" id="reg-origin" placeholder="e.g. Boston Port Terminal" required>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="reg-destination">Destination Depot</label>
+                                        <input type="text" id="reg-destination" placeholder="e.g. Munich Cargo Hub" required>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-full" id="btn-submit-create">
+                                    <span class="btn-lbl">Mine Registration Block</span>
+                                    <span class="btn-spinner hide"><i class="fa-solid fa-cog animate-spin"></i> Hashing...</span>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Panel B: Log Check-In -->
+                        <div class="form-panel" id="form-checkpoint-panel">
+                            <form id="form-update-status" class="portal-form">
+                                <div class="form-row">
+                                    <div class="form-field flex-grow">
+                                        <label for="update-tracking-id">Consignment Select</label>
+                                        <select id="update-tracking-id" required>
+                                            <option value="" disabled selected>Select shipment tracking ID...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-row split-2">
+                                    <div class="form-field">
+                                        <label for="update-status">Custody Status</label>
+                                        <select id="update-status" required>
+                                            <option value="1">In Transit</option>
+                                            <option value="2">Customs Gate</option>
+                                            <option value="3">Out for Delivery</option>
+                                            <option value="4">Delivered</option>
+                                            <option value="5">Returned</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="update-location">Current Location</label>
+                                        <input type="text" id="update-location" placeholder="e.g. Antwerp Hub Gate 4" required>
+                                    </div>
+                                </div>
+                                <div class="form-row split-3">
+                                    <div class="form-field">
+                                        <label for="update-temp">Temp (°C)</label>
+                                        <input type="number" id="update-temp" value="18" placeholder="18" required>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="update-humidity">Humidity (%)</label>
+                                        <input type="number" id="update-humidity" value="55" min="0" max="100" placeholder="55" required>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="update-carrier">Signer Address</label>
+                                        <input type="text" id="update-carrier" placeholder="0x..." readonly>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-full" id="btn-submit-update">
+                                    <span class="btn-lbl">Log check-in & Mine block</span>
+                                    <span class="btn-spinner hide"><i class="fa-solid fa-cog animate-spin"></i> Hashing...</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Card: Monitored Register -->
+                <div class="card card-register">
+                    <div class="card-title-header">
+                        <h2>Monitored Ledger Registry</h2>
+                    </div>
+
+                    <div class="card-body no-padding scrollable-y">
+                        <table class="minimal-table">
+                            <thead>
+                                <tr>
+                                    <th>Tracking ID</th>
+                                    <th>Route Details</th>
+                                    <th>State Status</th>
+                                    <th>Custody Trace</th>
+                                </tr>
+                            </thead>
+                            <tbody id="shipment-record-rows">
+                                <tr>
+                                    <td colspan="4" class="table-empty">No shipment logs found. Register one on the left to start ledger cycles.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 3: LEDGER AUDITOR -->
+        <section id="tab-auditor" class="tab-view">
+            <div class="section-lead-header">
+                <div class="lead-desc">
+                    <h2>Cryptographic Audit Console</h2>
+                    <p>Blocks are linked dynamically using SHA-256 hashes. Altering data inside any block breaks the hash pointers downstream, flagging the registry immediately.</p>
+                </div>
+                
+                <!-- Minimalist Sandbox Toggle -->
+                <div class="sandbox-control-card">
+                    <span class="control-label">Simulation Mode:</span>
+                    <div class="toggle-container">
+                        <button class="toggle-btn active" id="btn-mode-secure"><i class="fa-solid fa-shield"></i> Read Ledger</button>
+                        <button class="toggle-btn" id="btn-mode-tamper"><i class="fa-solid fa-triangle-exclamation"></i> Sandbox Tamper</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Block Sequence Row -->
+            <div class="blocks-row-scroller" id="blockchain-ledger-cards">
+                <!-- Dynamically generated Blocks -->
+            </div>
+        </section>
+
+        <!-- SECTION 4: ABOUT US CORPORATE PROFILE TAB -->
+        <section id="tab-about" class="tab-view">
+            <div class="about-grid">
+                <!-- Card 1: Corporate Profile -->
+                <div class="card about-main-card">
+                    <div class="card-title-header">
+                        <h2>Corporate Profile</h2>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="corp-title">BlockRoute Logistics Solutions Private Limited</h3>
+                        <p class="corp-desc">We are a leading supply chain logistics and technology provider specializing in blockchain-enabled tracking infrastructures. Our core services help shippers, freight forwarding services, and end-consumers trace transport checkpoints and cold-chain environmental logs cryptographically to prevent counterfeits, theft, and delays.</p>
+                        
+                        <div class="corp-details-list">
+                            <div class="corp-detail-item">
+                                <i class="fa-solid fa-building text-blue"></i>
+                                <div>
+                                    <strong>Registered Corporate Address</strong>
+                                    <p>Suite 402, Tech Hub Corporate Tower, Sector 62, Noida, Uttar Pradesh, 201301, India</p>
+                                </div>
+                            </div>
+                            <div class="corp-detail-item">
+                                <i class="fa-solid fa-envelope text-blue"></i>
+                                <div>
+                                    <strong>Corporate Email Support</strong>
+                                    <p><a href="mailto:support@blockroute.com" class="text-link">support@blockroute.com</a></p>
+                                </div>
+                            </div>
+                            <div class="corp-detail-item">
+                                <i class="fa-solid fa-phone text-blue"></i>
+                                <div>
+                                    <strong>Helpline Support Number</strong>
+                                    <p>+91 120 456 7890 (Mon-Fri, 9:00 AM - 6:00 PM IST)</p>
+                                </div>
+                            </div>
+                            <div class="corp-detail-item">
+                                <i class="fa-solid fa-file-contract text-blue"></i>
+                                <div>
+                                    <strong>Registration Identity (CIN)</strong>
+                                    <p>U63090UP2026PTC192083</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Core Values -->
+                <div class="card values-card">
+                    <div class="card-title-header">
+                        <h2>Our Ledger Core Values</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="values-list">
+                            <div class="value-item">
+                                <div class="value-icon"><i class="fa-solid fa-fingerprint"></i></div>
+                                <div>
+                                    <h4>Immutable Custody Chain</h4>
+                                    <p>Every hand-over checkpoint requires signed consensus hashing to trace ownership shifts reliably.</p>
+                                </div>
+                            </div>
+                            <div class="value-item">
+                                <div class="value-icon"><i class="fa-solid fa-temperature-arrow-down"></i></div>
+                                <div>
+                                    <h4>Cold-Chain IoT Integrations</h4>
+                                    <p>Encapsulating ambient telemetry readings directly inside mined block parameters prevents records falsification.</p>
+                                </div>
+                            </div>
+                            <div class="value-item">
+                                <div class="value-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+                                <div>
+                                    <h4>Trustless Audit Verification</h4>
+                                    <p>End consumers can inspect supply validation timelines on open ledgers without registering user accounts.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FLOATING HELPLINE CHATBOT INTERFACE -->
+    <button class="chatbot-toggle-btn" id="btn-chatbot-toggle">
+        <i class="fa-solid fa-comments"></i>
+        <span class="chatbot-pulse animate-pulse"></span>
+    </button>
+
+    <div class="chatbot-window-container hide" id="chatbot-window">
+        <div class="chatbot-header">
+            <div class="chatbot-brand">
+                <i class="fa-solid fa-cube text-blue chatbot-logo"></i>
+                <div>
+                    <h4>BlockRoute Assistant</h4>
+                    <span>Helpline Support Bot</span>
+                </div>
+            </div>
+            <button class="chatbot-close-btn" id="btn-chatbot-close">&times;</button>
+        </div>
+        
+        <div class="chatbot-chat-log" id="chatbot-chat-log">
+            <div class="chat-message bot-msg">
+                <p>Hello! I am your BlockRoute Assistant. How can I help you trace your cargo or explain our ledger auditor sandpit today?</p>
+            </div>
+        </div>
+
+        <!-- Quick Reply Options -->
+        <div class="chatbot-quick-replies">
+            <button class="quick-reply-btn" data-reply="track">How to Track?</button>
+            <button class="quick-reply-btn" data-reply="auditor">Auditor Purpose?</button>
+            <button class="quick-reply-btn" data-reply="contact">Helpline Details</button>
+        </div>
+
+        <form id="form-chatbot-input" class="chatbot-input-area">
+            <input type="text" id="chatbot-input-field" placeholder="Ask support a question..." autocomplete="off">
+            <button type="submit" class="btn-chat-send"><i class="fa-solid fa-paper-plane"></i></button>
+        </form>
+    </div>
+
+    <!-- UI MODAL A: MINING INTERMEDIATE PROGRESS -->
+    <div class="modal-overlay hide" id="mining-modal">
+        <div class="modal-body modal-mining text-center">
+            <div class="mining-loader">
+                <i class="fa-solid fa-cog animate-spin loader-cog"></i>
+                <div class="wave-lines">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+            <h3>Securing State Transition</h3>
+            <p class="modal-desc">Mining transaction to local peer ledger using Proof-of-Work Consensus...</p>
+            <div class="mining-console">
+                <div class="console-row">
+                    <span>Nonce Iterations</span>
+                    <span id="mining-modal-nonce" class="mono text-blue">0</span>
+                </div>
+                <div class="console-row">
+                    <span>Mining Hash Block</span>
+                    <span id="mining-modal-hash" class="mono text-muted">000000...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI MODAL B: DYNAMIC TIMELINE TRACE FOR ADMIN PORTAL -->
+    <div class="modal-overlay hide" id="shipment-modal">
+        <div class="modal-card">
+            <div class="modal-card-header">
+                <div>
+                    <span class="modal-sub">Logistics Console audit</span>
+                    <h2 id="shipment-modal-id">BR-XXXX</h2>
+                </div>
+                <button class="modal-close" id="btn-close-shipment-modal">&times;</button>
+            </div>
+            
+            <div class="modal-card-body">
+                <div class="meta-row">
+                    <div>
+                        <span class="meta-lbl">Sender</span>
+                        <span class="meta-val" id="shipment-modal-sender">-</span>
+                    </div>
+                    <div>
+                        <span class="meta-lbl">Receiver</span>
+                        <span class="meta-val" id="shipment-modal-receiver">-</span>
+                    </div>
+                    <div>
+                        <span class="meta-lbl">Origin</span>
+                        <span class="meta-val" id="shipment-modal-origin">-</span>
+                    </div>
+                    <div>
+                        <span class="meta-lbl">Destination</span>
+                        <span class="meta-val" id="shipment-modal-destination">-</span>
+                    </div>
+                </div>
+
+                <div class="history-timeline" id="shipment-modal-timeline">
+                    <!-- Dynamic trail nodes -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="blockchain.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
